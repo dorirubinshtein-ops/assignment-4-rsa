@@ -1,0 +1,9 @@
+var a int
+var b string
+var c string
+var x int
+print a
+print b
+print c
+print x
+var a string

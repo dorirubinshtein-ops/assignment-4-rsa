@@ -1,0 +1,7 @@
+var x int
+var c string
+x = 5
+c = "hello"
+print x
+print c
+x = "hello"

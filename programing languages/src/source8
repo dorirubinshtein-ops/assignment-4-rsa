@@ -1,0 +1,28 @@
+var a int
+var num int
+var c string
+var d string
+c = "such cyber, much wow"
+print c
+d = "Im a BIG h4ck3rm4n"
+print d
+a = 8
+num = 7
+num = num * a
+print num
+a = a - a
+print a
+a = num - 20
+print a
+num = 18 / a
+print num
+var my_str string
+my_str = "RonenPreter.py is working!"
+print my_str
+var another_num int
+another_num = num + a
+var i_have_shitty_variable_names string
+i_have_shitty_variable_names = "this is a lot of code to process"
+print another_num
+print i_have_shitty_variable_names
+this is a random line of code to make you create an error!

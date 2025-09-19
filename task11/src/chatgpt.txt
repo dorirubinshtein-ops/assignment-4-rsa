@@ -1,0 +1,93 @@
+SERVER_ADDRESS = '127.0.0.1'
+LISTENING_PORT = 12341
+
+# A list to track active internal connections
+connected_clients = {}
+
+# Store the external client's ports to check availability
+external_ports = {}
+
+
+def handle_new_connection(client_socket, addr, is_from_network, port):
+    """Handles new connection requests based on whether they are from the network or internal."""
+    print(f"New connection from {addr} (internal: {is_from_network}, port: {port})")
+
+    if is_from_network:
+        # External client: Check if port is available
+        if port in external_ports:
+            # Port already taken
+            response = b'\x01'  # "1" - Port is taken
+        else:
+            external_ports[port] = client_socket  # Register port
+            response = b'\x00'  # "0" - Success
+    else:
+        # Internal client: Check if the port is available for the internal client
+        if port in external_ports:
+            # Port is in use by an external client, can't be assigned to internal
+            response = b'\x02'  # "2" - No listener for port
+        else:
+            response = b'\x00'  # "0" - Success
+
+    # Send response to the client
+    client_socket.send(response)
+
+    # Now handle communication between the clients if necessary
+    if response == b'\x00':
+        threading.Thread(target=handle_conversation, args=(client_socket, is_from_network, port)).start()
+
+
+def handle_conversation(client_socket, is_from_network, port):
+    """Handles the communication between the internal and external clients."""
+    if is_from_network:
+        # External client, send data to internal client
+        internal_client_socket = connected_clients.get(port)
+        if internal_client_socket:
+            while True:
+                data = client_socket.recv(1024)
+                if not data:
+                    break  # No data, stop
+                print(f"Forwarding data from external client {port}: {data}")
+                internal_client_socket.send(data)  # Send to internal client
+            client_socket.close()
+    else:
+        # Internal client, send data to external client
+        while True:
+            data = client_socket.recv(1024)
+            if not data:
+                break  # No data, stop
+            print(f"Forwarding data from internal client {port}: {data}")
+            external_client_socket = external_ports.get(port)
+            if external_client_socket:
+                external_client_socket.send(data)  # Send to external client
+            else:
+                print(f"No external client found for port {port}")
+                break
+        client_socket.close()
+
+
+def listen_for_connections():
+    """Listens for incoming connections and handles them."""
+    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server_socket.bind((SERVER_ADDRESS, LISTENING_PORT))
+    server_socket.listen(5)
+    print(f"Server listening on {SERVER_ADDRESS}:{LISTENING_PORT}")
+
+    while True:
+        client_socket, addr = server_socket.accept()
+
+        # Receive the connection request from the client (3 bytes)
+        request_data = client_socket.recv(3)
+        if len(request_data) < 3:
+            print("Invalid connection request!")
+            client_socket.close()
+            continue
+
+        is_from_network = request_data[0] == 1  # 1 if from network, 0 if from internal
+        port = int.from_bytes(request_data[1:], byteorder='big')  # Extract port from the next 2 bytes
+
+        # Handle the connection based on the data received
+        handle_new_connection(client_socket, addr, is_from_network, port)
+
+
+if __name__ == '__main__':
+    listen_for_connections()

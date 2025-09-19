@@ -1,0 +1,9 @@
+var x string
+var y int
+x = "my name is shmulik"
+y = 8
+print x
+y = y
+print y
+y = x
+this is a line of code

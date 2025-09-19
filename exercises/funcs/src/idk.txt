@@ -1,0 +1,5 @@
+rfe{% for error in errors %}* {{ error }}
+{% endfor %}OFF
+rfe{% for error in errors %}* {{ error }}
+{% endfor %}
+OFF
